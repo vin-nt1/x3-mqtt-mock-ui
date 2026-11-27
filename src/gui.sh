@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mode=${1:-mqtt}
-case "$mode" in local|mqtt) ;; *) echo '사용법: bash gui.sh [mqtt|local]' >&2;exit 2;; esac
+case "$mode" in local|mqtt) ;; *) echo '사용법: bash src/gui.sh [mqtt|local]' >&2;exit 2;; esac
 os=$(uname -s)
 if [ "$os" = Darwin ] && ! command -v brew >/dev/null; then
   for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do

@@ -194,9 +194,9 @@ int requestedPort(){
 int main(int argc,char** argv){
     try{
         if(argc!=2||(std::string(argv[1])!="local"&&std::string(argv[1])!="mqtt"))throw std::runtime_error("Usage: ./nt1-gui local|mqtt");
-        std::ifstream file("web/style.css");if(!file)throw std::runtime_error("Missing web/style.css. Start the GUI with bash gui.sh");
+        std::ifstream file("web/style.css");if(!file)throw std::runtime_error("Missing web/style.css. Start the GUI with bash src/gui.sh");
         std::ostringstream css;css<<file.rdbuf();
-        std::ifstream js("web/scenario.js");if(!js)throw std::runtime_error("Missing web/scenario.js. Start the GUI with bash gui.sh");
+        std::ifstream js("web/scenario.js");if(!js)throw std::runtime_error("Missing web/scenario.js. Start the GUI with bash src/gui.sh");
         std::ostringstream script;script<<js.rdbuf();
         signal(SIGPIPE,SIG_IGN);signal(SIGINT,finish);signal(SIGTERM,finish);
         int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0)throw std::runtime_error("Cannot create GUI listener");
