@@ -1,0 +1,14 @@
+.DS_Store
+*.o
+__pycache__/
+/nt1
+/nt1-gui
+status_edge
+.env
+.env.*
+certs/
+*.pem
+*.key
+*.p12
+*.log
+.nt1-demo/
