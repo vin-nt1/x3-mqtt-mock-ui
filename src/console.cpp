@@ -39,6 +39,7 @@ void Console::observe(const Message& m){
         if(x["state"]=="OFFLINE"){transportLost();return;}
         if(x["state"]=="ONLINE"&&x["bootId"].isString()&&x["bootId"].asString()!=boot){
             snapshot=J();lastStatus=-1;statusSeq=0;boot=x["bootId"].asString();
+            reportSeconds.clear();
         }
         return;
     }
@@ -46,7 +47,11 @@ void Console::observe(const Message& m){
         auto session=x["bootId"].asString();
         if(boot==session&&x["seq"].isUInt64()&&x["seq"].asUInt64()<statusSeq)return;
         if(snapshot.isNull()||offline){log(nowMs(),"FMS","차량 상태 수신","good");flash="차량 상태를 수신했습니다.";flashTone="good";}
+        if(boot!=session)reportSeconds.clear();
         boot=session;statusSeq=x["seq"].asUInt64();lastStatus=steadyMs();snapshot=x;offline=false;
+        const Ms second=lastStatus/1000;
+        while(!reportSeconds.empty() && second-reportSeconds.front()>=15)reportSeconds.pop_front();
+        if(reportSeconds.empty() || reportSeconds.back()!=second)reportSeconds.push_back(second);
         return;
     }
     if(m.topic==base+"door/event"&&x["event"].isString()){

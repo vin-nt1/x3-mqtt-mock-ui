@@ -17,6 +17,11 @@ class Board:
         home=self.get('/')
         self.key=re.search("name='key' value='([^']+)'",home)[1]
         assert all(x in home for x in ['역할별 조작','손님 앱','차량 현장 버튼','관리자'])
+        assert "href='#desk'" in home and "href='#diagnostics'" in home
+        assert "차량 운영 데스크" in home and "차량 신호 관제" in home
+        assert all(home.count(f"name='a' value='{a}'")==1 for a in
+                   ("arm","guest-close","staff-open","staff-close","button"))
+        assert "<button" not in home.split("<div id='diagnostic-live'",1)[1].split("</main>",1)[0]
         assert "<iframe" not in home and "http-equiv='refresh'" not in home
         assert "shutter" in self.get('/style.css')
         for action in ("dispatch","status","disarm"):
@@ -96,6 +101,10 @@ def scenario_exercise(b):
         b.send("arm");b.until("허가됨")
         b.send("button");b.open_state()
         apply(accelMps2=0.3)
+        assert "data-intent='staff-close' data-allowed='yes'" in b.get('/live')
+        apply(speedKmh=1)
+        assert "data-intent='staff-close' data-allowed='no'" in b.get('/live')
+        apply(accelMps2=0.3)
         b.send("staff-close");b.close_state()
     # Non-gating signals are delivered to the running Edge and echoed by the GUI.
     apply(driveMode="SD",batteryPct=0,brakePct=90,indicator="EMERGENCY")
@@ -115,6 +124,9 @@ def scenario_exercise(b):
     current=latest()["values"]
     assert current=={**values,"speedKmh":1.25}
     b.until("차량이 주행 중입니다.")
+    diagnostic = latest()["diagnostics"]
+    assert "1.25 km/h" in diagnostic and "주행 중" in diagnostic and "Edge 모의 섀시" in diagnostic
+    assert "data-intent='staff-open' data-allowed='no'" in latest()["telemetry"]
     for args,code in [(("gear","Q"),400),(("brakePct","120"),400),(("missing","1"),400),
                       (("gear","D","old"),409),(("gear","D",state["boot"],"bad"),403)]:
         try:edit(*args);raise AssertionError(args)
@@ -169,6 +181,9 @@ if __name__=='__main__':
                 exercise(board,press);scenario_exercise(board)
                 os.killpg(edge.pid,signal.SIGTERM);edge.wait(5)
                 board.until("class='code'>UNKNOWN",timeout=9)
+                offline=json.loads(board.get("/scenario/state"))
+                assert not offline["ready"] and "정차 미확인" in offline["diagnostics"]
+                assert "Edge 응답 대기" in offline["diagnostics"] and "data-allowed='no'" in offline["telemetry"]
                 board.send('staff-open')
                 assert board.until('차량 응답 미확인')
                 print('PASS separate Ubuntu Edge: terminal button updates GUI, timeout clears stale state.',flush=True)

@@ -16,51 +16,104 @@ let sendingAction = false;
 let lastTelemetry = "";
 const vehiclePanel = document.getElementById("vehicle");
 
-// Keep the vehicle and shutter mounted even when a different door state arrives.
-function renderTelemetry(html) {
-    if (html === lastTelemetry) return;
+const diagPanel = document.getElementById("diagnostic-live");
+const requestButton = document.getElementById("request-remote");
+const dialog = document.getElementById("confirm-remote");
+const httpError = document.getElementById("http-error");
+const actionError = document.getElementById("action-error");
+let confirmation = null;
+let lastDiagnostics = "";
+
+function selectView() {
+    const diagnostics = location.hash === "#diagnostics";
+    document.getElementById("desk").hidden = diagnostics;
+    document.getElementById("diagnostics").hidden = !diagnostics;
+    document.body.classList.toggle("night", diagnostics);
+    for (const link of document.querySelectorAll(".mast nav a")) {
+        if (link.hash === (diagnostics ? "#diagnostics" : "#desk")) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+    }
+    if (diagnostics || location.hash === "#desk") window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", selectView);
+selectView();
+
+// Patch readouts only. Polls do not remount action buttons, the dialog or the 13 editors.
+function patchReadouts(container, html) {
     const template = document.createElement("template");
     template.innerHTML = html;
-    const next = template.content;
-    for (const selector of [".hero", ".drawing"]) {
-        const current = vehiclePanel.querySelector(selector);
-        const updated = next.querySelector(selector);
-        if (current.className !== updated.className) current.className = updated.className;
+    for (const updated of template.content.querySelectorAll("[data-update]")) {
+        const current = container.querySelector('[data-update="' + updated.dataset.update + '"]');
+        if (!current.isEqualNode(updated)) current.replaceWith(updated);
     }
-    for (const selector of [".signal", ".herobottom", ".heronote", ".source", ".metrics", ".notice", ".door-feedback", ".journal ol"]) {
-        const current = vehiclePanel.querySelector(selector);
-        const updated = next.querySelector(selector);
-        if (!current.isEqualNode(updated)) current.replaceWith(updated.cloneNode(true));
-    }
-    lastTelemetry = html;
 }
+function renderReadouts(latest) {
+    if (latest.telemetry !== lastTelemetry) {
+        patchReadouts(vehiclePanel, latest.telemetry);
+        lastTelemetry = latest.telemetry;
+    }
+    if (latest.diagnostics !== lastDiagnostics) {
+        patchReadouts(diagPanel, latest.diagnostics);
+        lastDiagnostics = latest.diagnostics;
+    }
+}
+function actionBlocked() {
+    return !state.ready || state.busy || sendingAction || !!flight || drafts.size > 0;
+}
+function currentIntent() {
+    return vehiclePanel.querySelector(".ops-state").dataset;
+}
+function confirmable() {
+    const intent = currentIntent();
+    return confirmation && !actionBlocked() && intent.allowed === "yes" &&
+        intent.intent === confirmation.action && state.boot === confirmation.boot;
+}
+requestButton.addEventListener("click", () => {
+    if (requestButton.disabled) return;
+    confirmation = {action: currentIntent().intent, boot: state.boot};
+    document.getElementById("confirm-title").textContent = confirmation.action === "staff-open"
+        ? "1번 적재함을 열까요?" : "1번 적재함을 닫을까요?";
+    dialog.returnValue = "cancel";
+    dialog.showModal();
+});
+dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "confirm" && confirmable()) sendAction(confirmation.action);
+    confirmation = null;
+});
 
-for (const button of doorButtons) {
-    const form = button.form;
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (button.disabled || sendingAction) return;
-        sendingAction = true;
-        notice = "";
-        paint();
-        try {
-            const body = new URLSearchParams({key: panel.dataset.key, a: button.value});
-            const reply = await fetch(form.action, {
-                method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}, body
-            });
-            if (!reply.ok) throw new Error("action");
-            const {result} = await reply.json();
-            if (result === "/version") notice = "Ubuntu Edge를 같은 버전으로 업데이트하세요.";
-            else if (result === "/busy") notice = "이전 요청 처리 중입니다. 잠시 후 다시 누르세요.";
-            else if (result !== "/live") notice = "차량 연결을 확인하세요.";
-            else state.busy = true;
-        } catch (error) {
-            notice = "요청 결과를 확인할 수 없습니다. 차량 상태를 확인하세요.";
-        } finally {
-            sendingAction = false;
-            paint();
-            schedule(0);
+async function sendAction(action) {
+    if (actionBlocked()) return;
+    sendingAction = true;
+    notice = "";
+    actionError.hidden = true;
+    paint();
+    try {
+        const body = new URLSearchParams({key: panel.dataset.key, a: action});
+        const reply = await fetch("/action", {
+            method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}, body
+        });
+        if (!reply.ok) throw new Error("action");
+        const {result} = await reply.json();
+        if (result === "/version") notice = "Ubuntu Edge를 같은 버전으로 업데이트하세요.";
+        else if (result === "/busy") notice = "이전 요청 처리 중입니다. 잠시 후 다시 누르세요.";
+        else if (result !== "/live") notice = "차량 연결을 확인하세요.";
+        else state.busy = true;
+    } catch (error) {
+        notice = "요청 결과를 확인할 수 없습니다. 차량 상태를 확인하세요.";
+    } finally {
+        sendingAction = false;
+        if (notice) {
+            actionError.textContent = notice;
+            actionError.hidden = false;
         }
+        paint();
+        schedule(0);
+    }
+}
+for (const button of doorButtons) {
+    button.form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (!button.disabled) sendAction(button.value);
     });
 }
 
@@ -100,7 +153,12 @@ function paint() {
         }
         if (!pending && readInput(control) !== value) control.value = value;
     }
-    for (const button of doorButtons) button.disabled = !state.ready || state.busy || sendingAction || !!flight || drafts.size > 0;
+    const blocked = actionBlocked();
+    for (const button of doorButtons) button.disabled = blocked;
+    const intent = currentIntent();
+    requestButton.disabled = blocked || intent.allowed !== "yes";
+    requestButton.textContent = intent.intent === "staff-close" ? "원격 닫기 요청" : "원격 열기 요청";
+    if (dialog.open && !confirmable()) dialog.close("cancel");
     statusLine.textContent = !state.ready ? "Edge 연결 대기 · 적용값 미확인"
         : invalid ? "숫자와 입력 범위를 확인하세요. Esc를 누르면 적용값으로 돌아갑니다."
         : flight || drafts.size ? "변경 중 · Edge 적용값을 확인하고 있습니다."
@@ -147,8 +205,9 @@ async function cycle() {
             notice = "Edge 상태를 다시 읽었습니다.";
         }
         state = latest;
-        vehiclePanel.classList.remove("link-unknown");
-        renderTelemetry(latest.telemetry);
+        httpError.hidden = true;
+        document.body.classList.remove("disconnected");
+        renderReadouts(latest);
         if (flight && !state.busy) {
             if (wireValue(state.values[flight.key]) === flight.value) {
                 flight = null;
@@ -186,7 +245,8 @@ async function cycle() {
         state = {ready: false};
         drafts.clear();
         flight = null;
-        vehiclePanel.classList.add("link-unknown");
+        httpError.hidden = false;
+        document.body.classList.add("disconnected");
         notice = "연결이 복구됐습니다. 적용값을 확인하세요.";
     } finally {
         polling = false;

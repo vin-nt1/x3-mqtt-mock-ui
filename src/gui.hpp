@@ -13,6 +13,7 @@ class Console {
     std::string boot;
     Json::UInt64 statusSeq=0;
     Ms lastStatus=-1;
+    std::deque<Ms> reportSeconds;
     bool offline=false;
     std::deque<std::string> seen;
     std::deque<Entry> history;
@@ -25,6 +26,8 @@ public:
     void action(const std::string& action,const Exchange& exchange,const J& scenario={});
     void transportLost();
     bool current()const;
+    const std::deque<Ms>& receivedSeconds()const{return reportSeconds;}
+    Ms statusAgeMs()const{return lastStatus<0?-1:steadyMs()-lastStatus;}
     bool isLocal()const{return local;}
     const J& state()const{return snapshot;}
     const std::deque<Entry>& entries()const{return history;}
@@ -33,6 +36,7 @@ public:
 };
 std::string page(const Console&,const std::string& token);
 std::string liveView(const Console&,const std::string& banner={});
+std::string diagnosticsView(const Console&);
 std::string historyView(const Console&);
 std::string escapeHtml(const std::string&);
 std::string formatTime(Ms time);

@@ -47,7 +47,7 @@ void sendResponse(int fd,const std::string& status,const std::string& type,const
 }
 struct Site {
     Engine& engine;
-    std::string css,script,token,host,alternate;
+    std::string css,script,wordmark,vehicle,token,host,alternate;
     bool serve(int fd,const std::string& raw){
         auto fail=[&](const std::string& status){sendResponse(fd,status,"text/plain",status);return true;};
         if(raw.size()>16000)return fail("413 Content Too Large");
@@ -71,6 +71,8 @@ struct Site {
         if(method=="GET"){
             if(path=="/style.css"){sendResponse(fd,"200 OK","text/css; charset=utf-8",css);return true;}
             if(path=="/scenario.js"){sendResponse(fd,"200 OK","application/javascript; charset=utf-8",script);return true;}
+            if(path=="/wordmark.png"){sendResponse(fd,"200 OK","image/png",wordmark);return true;}
+            if(path=="/n3.webp"){sendResponse(fd,"200 OK","image/webp",vehicle);return true;}
             if(path=="/favicon.ico"){sendResponse(fd,"204 No Content","image/x-icon","");return true;}
             auto state=engine.view();
             if(path=="/scenario/state"){
@@ -78,6 +80,7 @@ struct Site {
                 J result;result["ready"]=state.first.current()&&validScenario(snapshot["simScenario"]);
                 result["busy"]=state.second;
                 result["telemetry"]=liveView(state.first,state.second?"차량에 요청 중입니다.":"");
+                result["diagnostics"]=diagnosticsView(state.first);
                 if(result["ready"]==true){
                     result["boot"]=snapshot["bootId"];
                     result["values"]=snapshot["simScenario"];
@@ -190,14 +193,17 @@ int requestedPort(){
         throw std::runtime_error("NT1_GUI_PORT must be between 0 and 65535");
     return std::stoi(port);
 }
+std::string webAsset(const std::string& name){
+    std::ifstream file("web/"+name,std::ios::binary);
+    if(!file)throw std::runtime_error("Missing web/"+name+". Start the GUI with bash src/gui.sh");
+    std::ostringstream content;
+    content<<file.rdbuf();
+    return content.str();
+}
 }
 int main(int argc,char** argv){
     try{
         if(argc!=2||(std::string(argv[1])!="local"&&std::string(argv[1])!="mqtt"))throw std::runtime_error("Usage: ./nt1-gui local|mqtt");
-        std::ifstream file("web/style.css");if(!file)throw std::runtime_error("Missing web/style.css. Start the GUI with bash src/gui.sh");
-        std::ostringstream css;css<<file.rdbuf();
-        std::ifstream js("web/scenario.js");if(!js)throw std::runtime_error("Missing web/scenario.js. Start the GUI with bash src/gui.sh");
-        std::ostringstream script;script<<js.rdbuf();
         signal(SIGPIPE,SIG_IGN);signal(SIGINT,finish);signal(SIGTERM,finish);
         int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0)throw std::runtime_error("Cannot create GUI listener");
         configure(listener);
@@ -208,7 +214,8 @@ int main(int argc,char** argv){
         if(getsockname(listener,reinterpret_cast<sockaddr*>(&addr),&len)<0)throw std::runtime_error("Cannot read local GUI port");
         std::string port=std::to_string(ntohs(addr.sin_port)),host="127.0.0.1:"+port,url="http://"+host+"/";
         Engine engine(std::string(argv[1])=="local");
-        Site site{engine,css.str(),script.str(),uuid(),host,"localhost:"+port};
+        Site site{engine,webAsset("style.css"),webAsset("scenario.js"),webAsset("wordmark.png"),
+                  webAsset("n3.webp"),uuid(),host,"localhost:"+port};
         std::cout<<"GUI_READY "<<url<<std::endl;
 #ifdef __APPLE__
         if(!getenv("NT1_NO_OPEN")){
