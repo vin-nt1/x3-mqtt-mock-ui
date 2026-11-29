@@ -162,7 +162,7 @@ function paint() {
     statusLine.textContent = !state.ready ? "Edge 연결 대기 · 적용값 미확인"
         : invalid ? "숫자와 입력 범위를 확인하세요. Esc를 누르면 적용값으로 돌아갑니다."
         : flight || drafts.size ? "변경 중 · Edge 적용값을 확인하고 있습니다."
-        : notice || "선택하거나 숫자를 입력하면 자동으로 반영됩니다.";
+        : notice;
 }
 
 function schedule(delay) {
@@ -251,7 +251,9 @@ async function cycle() {
     } finally {
         polling = false;
         paint();
-        schedule(flight || drafts.size || state.busy ? 90 : 1000);
+        const pose = vehiclePanel.querySelector("[data-pose]").dataset.pose;
+        const moving = state.ready && (pose === "OPENING" || pose === "CLOSING");
+        schedule(flight || drafts.size || state.busy || moving ? 90 : 1000);
     }
 }
 

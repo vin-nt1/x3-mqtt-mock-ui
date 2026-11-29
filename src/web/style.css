@@ -58,18 +58,43 @@ h3 { font-size: .95rem; letter-spacing: -.025em; }
 .signal.warn { color: #8a4d1a; background: #fff1da; }
 .signal::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .tag { background: #ebeaff; color: #3432a8; }
-.hero-main { display: grid; grid-template-columns: 1fr minmax(100px, 42%); align-items: center; min-height: 162px; gap: 10px; }
-.hero-main figure { text-align: center; justify-self: end; }
-.hero-main img { width: 100%; max-width: 184px; height: 120px; object-fit: contain; display: block; margin: auto; }
+.hero-main { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: center; gap: 10px; }
+.hero-main figure { width: min(100%, 260px); text-align: center; justify-self: end; margin: 6px 0 12px; }
+.vehicle-photo { position: relative; }
+.vehicle-photo img { display: block; width: 100%; height: auto; }
 figcaption { color: var(--muted); font-size: .69rem; }
 .door-summary h3 { font-size: clamp(1.65rem, 3vw, 2.6rem); line-height: 1.22; letter-spacing: -.07em; margin: 5px 0 2px; }
 .code, time, .speed strong, .diag-meta dd { font-family: var(--mono); }
 .code { font-size: .76rem; color: var(--muted); }
-.door-icon { width: 28px; height: 21px; border: 2px solid #454b85; border-radius: 3px; background: #e8ecf6; overflow: hidden; }
-.shutter { display: block; height: 100%; background: repeating-linear-gradient(#626d9c 0 3px, #b5bfde 3px 4px); transform-origin: top; transition: transform .4s; }
-.hero:has([data-pose="OPEN"]) .shutter { transform: scaleY(.1); }
-.hero:has([data-pose="OPENING"]) .shutter, .hero:has([data-pose="CLOSING"]) .shutter, .hero:has([data-pose="STOPPED"]) .shutter { transform: scaleY(.5); }
-.hero:has([data-pose="UNKNOWN"]) .door-icon, .hero:has([data-pose="FAULT"]) .door-icon { opacity: .4; }
+/* The mask follows the photographed side panel in the 383 × 334 N3 illustration. */
+.cargo-bay {
+  --panel: polygon(9.4% 31.7%, 46.2% 23.35%, 47.25% 56.9%, 7.85% 57.8%);
+  position: absolute; inset: 0; clip-path: var(--panel); background: #39424d;
+}
+.cargo-bay > i { position: absolute; inset: 0; }
+.bay-interior {
+  clip-path: polygon(10.1% 32.6%, 45.4% 24.5%, 46.3% 56%, 8.7% 56.9%);
+  background: linear-gradient(165deg, #19232f 28%, #465462 57%);
+}
+.bay-interior::before, .bay-interior::after { content: ""; position: absolute; inset: 0; }
+.bay-interior::before { clip-path: polygon(8% 54%, 40% 49%, 47% 54%, 47% 57%, 8% 58%); background: #65737e; }
+.bay-interior::after { clip-path: polygon(40% 28%, 46% 24%, 47% 55%, 40% 49%); background: #313d49; }
+.parcel {
+  clip-path: polygon(19% 43.6%, 29% 40.9%, 35.5% 42.5%, 35.7% 53.5%, 25% 55%, 18.8% 53.5%);
+  background: #bc976e;
+}
+.parcel::before, .parcel::after { content: ""; position: absolute; inset: 0; }
+.parcel::before { background: #dec29b; clip-path: polygon(19% 43.6%, 29% 40.9%, 35.5% 42.5%, 25% 45%); }
+.parcel::after { background: #947251; clip-path: polygon(19% 43.6%, 25% 45%, 25% 55%, 18.8% 53.5%); }
+.shutter { clip-path: var(--panel); background: url("/n3.webp") center / 100% 100% no-repeat; transition: transform .42s ease-in-out; }
+.hero:has([data-pose="OPEN"]) .shutter { transform: translateY(-36%); }
+.hero:has([data-pose="OPENING"]) .shutter { transform: translateY(-23%); }
+.hero:has([data-pose="CLOSING"]) .shutter { transform: translateY(-12%); }
+.hero:has([data-pose="STOPPED"]) .shutter { transform: translateY(-17%); transition: none; }
+.hero:has([data-pose="UNKNOWN"], [data-pose="FAULT"]) .cargo-bay::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(135deg, #b3bbc7 0 5px, #cbd1da 5px 10px);
+}
 .readings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--line); padding-top: 13px; }
 .readings > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
 .readings dt, .permission span, .diag-meta dt { font-size: .79rem; color: var(--muted); }
@@ -108,24 +133,23 @@ li time, .who { color: var(--muted); }
 .test-head h2 { font-size: 1.6rem; }
 .test-grid { grid-template-columns: minmax(0,.82fr) minmax(0,1.4fr); align-items: start; }
 .actor { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 15px; }
-.actor p { font-size: .84rem; color: var(--muted); margin: 4px 0 12px; }
+.actor .buttons { margin-top: 10px; }
 .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .buttons form { margin: 0; }
-.field p { margin-bottom: 0; }
 .physical { border: 2px solid #37466d; color: #293653; background: #e8edf8; border-radius: 50%; width: 62px; height: 62px; padding: 0; }
 .settings { scroll-margin-top: 12px; }
-#edit-status { margin: 5px 0 13px; font-size: .82rem; color: var(--muted); }
+#edit-status:not(:empty) { margin-top: 8px; color: var(--ink); }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: .86rem; }
 th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 thead th { background: var(--soft); font-size: .76rem; color: var(--muted); }
 tbody th { font-weight: 600; }
 tbody tr:last-child > * { border-bottom: 0; }
-.settings table { table-layout: fixed; }
+.settings table { table-layout: fixed; margin-top: 12px; }
+.settings thead th { font-size: inherit; color: var(--ink); }
 .settings th:nth-child(1) { width: 38%; }
 .settings th:nth-child(2) { width: 35%; }
 .settings input, .settings select { width: 100%; min-width: 0; font-size: .85rem; padding: 6px 5px; border: 1px solid #afb9cc; border-radius: 5px; color: var(--ink); background: #fff; }
 .settings [aria-invalid=true] { border-color: #a34726; }
-.field-hint { display: block; font-size: .7rem; color: var(--muted); font-weight: 400; }
 .confirmed { color: var(--good); }
 tr[data-pending] .confirmed { color: var(--warn); }
 .night {
@@ -175,8 +199,6 @@ dialog .buttons { justify-content: flex-end; }
   .meta { flex-direction: column; align-items: end; gap: 0; font-size: .7rem; }
   .meta a { padding: 2px 7px; margin: 4px 0 0; }
   .desk-grid, .diag-grid, .test-grid { grid-template-columns: minmax(0,1fr); }
-  .hero-main { min-height: 128px; }
-  .hero-main img { height: 99px; }
   .diag-signals { grid-row: auto; }
   .settings td, .settings th { padding: 6px 3px; }
   li { grid-template-columns: 59px 62px minmax(0,1fr); }

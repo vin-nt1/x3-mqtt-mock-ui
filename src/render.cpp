@@ -46,7 +46,6 @@ std::string scenarioForm(const Console& c,const std::string& token){
     for(const auto& f:scenarioFields()){
         const auto current=fieldValue(settings[f.key]);
         h<<"<tr><th scope='row'><label for='edit-"<<f.key<<"'>"<<f.label<<"</label>";
-        if(f.key=="accelMps2")h<<"<small class='field-hint'>개방 허용 ±"<<maxOpenAccelMps2<<" 이내</small>";
         h<<"</th><td>";
         if(f.initial.isNumeric()){
             h<<"<input type='number' required step='any' disabled id='edit-"<<f.key<<"' name='"<<f.key<<"' value='"<<current<<"'";
@@ -145,11 +144,11 @@ bool canRequestDoor(const J& d,bool closing){
 }
 std::string actorControls(const std::string& token){
     std::string h="<section id='roles' class='actors' aria-labelledby='role-title'><h2 id='role-title'>역할별 조작</h2>";
-    h+="<section class='actor'><h3>손님 앱</h3><p>현장 버튼 권한을 요청하거나 문을 닫습니다.</p><div class='buttons'>"+
-        control("arm","버튼 사용 요청","primary",token)+control("guest-close","문 닫기","secondary",token)+"</div></section>";
-    h+="<section class='actor'><h3>관리자</h3><p>원격 개폐 요청에 대한 Edge 응답을 시험합니다.</p><div class='buttons'>"+
+    h+="<section class='actor'><h3>손님 앱</h3><div class='buttons'>"+
+        control("arm","잠금 해제","primary",token)+control("guest-close","문 닫기","secondary",token)+"</div></section>";
+    h+="<section class='actor'><h3>관리자</h3><div class='buttons'>"+
         control("staff-open","원격 열기","secondary",token)+control("staff-close","원격 닫기","secondary",token)+"</div></section>";
-    h+="<section class='actor field'><div><h3>차량 현장 버튼</h3><p>허가 후 눌러 열고, 열린 문은 다시 눌러 닫습니다.</p></div>"+
+    h+="<section class='actor field'><h3>차량 현장 버튼</h3>"+
         control("button","누르기","physical",token)+"</section></section>";
     return h;
 }
@@ -163,7 +162,7 @@ std::string page(const Console& c,const std::string& token){
        "<section id='desk' aria-labelledby='desk-title'><header class='pagehead'><div><span class='context'>SIM-01 <b>/</b> 1번 적재함</span>"
        "<h1 id='desk-title'>차량 운영 데스크</h1></div><div class='meta'>시험 주문 <strong>demo-order-1</strong><a href='#settings'>시험 조건 ↓</a></div></header>"
        "<div id='vehicle' class='desk-grid'>"+liveView(c)+"</div>"
-       "<div class='test-head'><div><span class='context'>SIM-01 <b>/</b> 시험 도구</span><h2>도어 동작 시험</h2></div></div>"
+       "<div class='test-head'><h2>도어 동작 시험</h2></div>"
        "<div class='test-grid'>"+actorControls(token)+scenarioForm(c,token)+"</div></section>";
     h+="<section id='diagnostics' aria-labelledby='diag-title' hidden><header class='pagehead'><div><span class='context'>SIM-01 <b>/</b> 신호 진단</span>"
        "<h1 id='diag-title'>차량 신호 관제</h1></div><span class='mode'>관찰 전용</span></header><div id='diagnostic-live' class='diag-grid'>"+diagnosticsView(c)+"</div></section></main>";
@@ -197,9 +196,10 @@ std::string liveView(const Console& c,const std::string& banner){
 
     const auto position=closedPosition(J(state))?"닫힘":stateName(state);
     std::string h="<section class='hero'><div class='cardhead'><h2>적재함 상태</h2><span data-update='connection'>"+connection(live)+"</span></div>"
-        "<div class='hero-main'><div class='door-display'><div class='door-icon' aria-hidden='true'><i class='shutter'></i></div>"
-        "<div class='door-summary' data-update='door' data-pose='"+escapeHtml(state)+"'><h3>"+escapeHtml(stateName(state))+"</h3><span class='code'>"+escapeHtml(state)+"</span></div></div>"
-        "<figure><img src='/n3.webp' alt='NT1 N3 차량'><figcaption>외형 참고 · N3</figcaption></figure></div>"
+        "<div class='hero-main'><div class='door-summary' data-update='door' data-pose='"+escapeHtml(state)+"'><h3>"+escapeHtml(stateName(state))+"</h3><span class='code'>"+escapeHtml(state)+"</span></div>"
+        "<figure><div class='vehicle-photo'><img src='/n3.webp' width='383' height='334' alt='NT1 N3 차량'>"
+        "<div class='cargo-bay' aria-hidden='true'><i class='bay-interior'></i><i class='parcel'></i><i class='shutter'></i></div></div>"
+        "<figcaption>N3 · 측면 도어 동작 예시</figcaption></figure></div>"
         "<dl class='readings' data-update='sensors'>"+datum("문 위치",position)+datum("래치",sensor(d["latched"],known,"체결","해제"))+
         datum("락",sensor(d["locked"],known,"잠김","풀림"))+"</dl>"
         "<div data-update='door-note'><p class='note'>"+lead+"</p><p class='source'>"+escapeHtml(lastOperator(d,state))+"</p></div></section>";

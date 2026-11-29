@@ -19,6 +19,8 @@ class Board:
         assert all(x in home for x in ['역할별 조작','손님 앱','차량 현장 버튼','관리자'])
         assert "href='#desk'" in home and "href='#diagnostics'" in home
         assert "차량 운영 데스크" in home and "차량 신호 관제" in home
+        assert "value='arm' class='primary'>잠금 해제</button>" in home
+        assert "class='cargo-bay'" in home and "class='vehicle-photo'" in home
         assert all(home.count(f"name='a' value='{a}'")==1 for a in
                    ("arm","guest-close","staff-open","staff-close","button"))
         assert "<button" not in home.split("<div id='diagnostic-live'",1)[1].split("</main>",1)[0]
