@@ -1,6 +1,10 @@
 # 소프트웨어 버전
 
-## 개발 중
+## 0.3
+
+2026-12-01 · 게이트웨이 0.3과 함께 사용하는 GUI 배포판입니다. 이번 변경은 두 장비 연결과 검증 절차를 담은 문서입니다.
+
+- 2026-12-01 · 맥북–Windows Ubuntu 시험망 구성, 실행 명령과 합격 기준, ICD rev 0.2와의 차이 및 오린 탑재 구성표를 [운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md)에 추가했습니다.
 
 - 도어 제어와 차량 상태 ICD 초안(rev 0.2)을 [프로토콜 문서](docs/NT1-Edge-MQTT-ICD-Door-Control-and-Vehicle-Status-rev0.2-draft.pdf)로 옮겼습니다.
 

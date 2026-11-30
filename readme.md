@@ -1,6 +1,8 @@
 # X3 MQTT Mock UI
 
-소프트웨어 버전 **0.2** · [버전 기록](sw_version.md)
+소프트웨어 버전 **0.3** · [버전 기록](sw_version.md)
+
+맥북에서 GUI와 브로커를 띄우고 Windows의 Ubuntu를 가상차량으로 연결하는 설치·실행 명령, 결과 판정, ICD 차이 및 오린 탑재 범위는 [두 장비 운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md)에 있습니다.
 
 손님 앱, 관리자 FMS, 차량 현장 버튼이 한 적재함 문을 어떻게 공유하는지 확인하는 브라우저 GUI입니다. 시험 대상은 차량 `sim-01`의 1번 문과 주문 `demo-order-1`입니다.
 
