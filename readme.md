@@ -48,7 +48,7 @@ Ubuntu 게이트웨이 저장소에서 `env -u MQTT_HOST bash src/ubuntu.sh`를 
 
 ## 프로토콜과 배포 파일
 
-업무 토픽은 `nt1/lab-full/sim-01/` 아래의 `door/arm`, `door/cmd`, `door/ack`, `door/event`, `door/status`, `sys/status`입니다. 모의 조건 변경은 `nt1-sim/lab-full/sim-01/input`과 같은 경로의 `ack`를 사용합니다. 프로토콜 원문은 서버와 차량 간 도어·차량 상태 인터페이스를 기술합니다. [프로토콜 ICD rev 0.2, 34쪽](docs.pdf)
+업무 토픽은 `nt1/lab-full/sim-01/` 아래의 `door/arm`, `door/cmd`, `door/ack`, `door/event`, `door/status`, `sys/status`입니다. 모의 조건 변경은 `nt1-sim/lab-full/sim-01/input`과 같은 경로의 `ack`를 사용합니다. 프로토콜 원문은 서버와 차량 간 도어·차량 상태 인터페이스를 기술합니다. [프로토콜 ICD rev 0.2, 34쪽](docs/NT1-Edge-MQTT-ICD-Door-Control-and-Vehicle-Status-rev0.2-draft.pdf)
 
 `src/`에 C++ 소스, `src/web/`에 브라우저 자산, `lib/jsoncpp/`에 JsonCpp 1.9.5 소스와 라이선스, `src/tests/`에 HTTP·프로세스 회귀 검사가 있습니다. MQTT 연결에는 외부 명령 `mosquitto_pub`과 `mosquitto_sub`가 필요합니다. [JsonCpp 라이선스](lib/jsoncpp/LICENSE) · [소프트웨어 버전과 검증 범위](sw_version.md)
 
