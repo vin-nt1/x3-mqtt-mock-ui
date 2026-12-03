@@ -19,10 +19,8 @@ if [ "$mode" = mqtt ]; then
     iface=$(networksetup -listallhardwareports | awk '/Hardware Port: (Wi-Fi|AirPort)/ {getline; print $2; exit}')
     export MQTT_HOST=${NT1_BIND_IP:-$(ipconfig getifaddr "${iface:-en0}")}
   fi
-  export MQTT_HOST=${MQTT_HOST:-127.0.0.1} MQTT_PORT=${MQTT_PORT:-18883} MQTT_USER=${MQTT_USER:-nt1test}
-  if [[ -z "${MQTT_PASS:-}" && -z "${MQTT_CERT:-}" ]];then
-    read -rsp "$MQTT_USER MQTT 비밀번호: " MQTT_PASS;echo;export MQTT_PASS
-  fi
+  export MQTT_HOST=${MQTT_HOST:-127.0.0.1}
+  source ./mqtt_tls.sh
   echo "브로커 $MQTT_HOST:$MQTT_PORT · x3-mqtt-gateway의 Ubuntu Edge를 이 브로커에 연결하세요."
 fi
 exec ./nt1-gui "$mode"

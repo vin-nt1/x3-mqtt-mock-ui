@@ -1,8 +1,8 @@
 # X3 MQTT Mock UI
 
-소프트웨어 버전 **0.3** · [버전 기록](sw_version.md)
+최근 배포 **0.3** · 현재 작업본에 mTLS 기본 연결 적용 · [버전 기록](sw_version.md)
 
-맥북에서 GUI와 브로커를 띄우고 Windows의 Ubuntu를 가상차량으로 연결하는 설치·실행 명령, 결과 판정, ICD 차이 및 오린 탑재 범위는 [두 장비 운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md)에 있습니다.
+맥북 GUI와 Windows의 Ubuntu 가상차량을 업체 브로커 또는 맥북 시험 브로커에 연결하는 절차와 합격 기준은 [두 장비 운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md)에 있습니다.
 
 손님 앱, 관리자 FMS, 차량 현장 버튼이 한 적재함 문을 어떻게 공유하는지 확인하는 브라우저 GUI입니다. 시험 대상은 차량 `sim-01`의 1번 문과 주문 `demo-order-1`입니다.
 
@@ -31,14 +31,13 @@ bash src/gui.sh local
 
 ### 두 장비 연결
 
-Mac에 Mosquitto를 설치합니다(`brew install mosquitto`). 같은 Wi-Fi에서 시험하거나, VPN을 쓸 경우 두 장비가 도달할 수 있는 Mac의 IPv4 주소를 지정합니다. 다음 명령은 Tailscale을 사용하는 Mac의 예입니다.
+[운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md) 2절에 따라 맥북에 브로커·GUI 인증서를 설치하고 Ubuntu에 차량 인증서를 설치합니다. 다음은 맥북 LAN 주소가 서버 인증서에 `IP:192.168.10.20`으로 등록된 경우입니다.
 
 ```bash
-MAC_VPN_IP="$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4)"
-[[ -n "$MAC_VPN_IP" ]] && env -u MQTT_HOST NT1_BIND_IP="$MAC_VPN_IP" MQTT_PORT=18883 bash src/gui.sh mqtt
+env -u MQTT_HOST NT1_BIND_IP=192.168.10.20 bash src/gui.sh mqtt
 ```
 
-Ubuntu 게이트웨이 저장소에서 `env -u MQTT_HOST bash src/ubuntu.sh`를 실행하고 같은 주소와 시험 계정 암호를 입력합니다. 브라우저에서 **Edge 연결**과 **Edge 적용값**을 확인합니다. 기존 브로커를 사용할 때는 양쪽에 같은 `MQTT_HOST`와 `MQTT_PORT`를 지정합니다. 게이트웨이의 설치·버튼 실행법은 함께 배포한 저장소에 있습니다. [X3 MQTT Gateway](https://github.com/vin-nt1/x3-mqtt-gateway)
+Ubuntu 게이트웨이 루트에서 `MQTT_HOST=192.168.10.20 bash src/ubuntu.sh`를 실행하고 브라우저에서 **Edge 연결**을 확인합니다. 기본 포트는 8883입니다. 기존 브로커에는 양쪽에 인증서와 일치하는 `MQTT_HOST`를 지정합니다. [상황별 MQTT 메시지 예시](docs/MQTT-Output.txt)
 
 ### 시험 조건과 피드백
 

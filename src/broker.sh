@@ -1,29 +1,52 @@
 #!/usr/bin/env bash
-# Local Wi-Fi test listener. The same account survives terminal restarts.
+# Mac test broker. Client certificates and the bench ACL are mandatory.
 set -euo pipefail
 dir="$HOME/.nt1-demo"
-port=${MQTT_PORT:-18883}
-iface=$(networksetup -listallhardwareports | awk '/Hardware Port: (Wi-Fi|AirPort)/ {getline; print $2; exit}')
-ip=${NT1_BIND_IP:-$(ipconfig getifaddr "${iface:-en0}" || true)}
-if [[ -z "$ip" ]]; then echo 'Connect the Mac to Wi-Fi first.' >&2; exit 1; fi
-printf 'Mac broker IP = %s    MQTT port = %s\n' "$ip" "$port"
-if nc -z -G 1 "$ip" "$port" 2>/dev/null; then
-  echo 'Listener already reachable. The FMS will verify MQTT login.'; exit 0
+port=${MQTT_PORT:-8883}
+ip=${NT1_BIND_IP:-}
+if [[ -z "$ip" ]]; then
+  iface=$(networksetup -listallhardwareports | awk '/Hardware Port: (Wi-Fi|AirPort)/ {getline; print $2; exit}')
+  ip=$(ipconfig getifaddr "${iface:-en0}" || true)
 fi
+[[ -n "$ip" ]] || { echo 'Set NT1_BIND_IP to the Mac LAN address.' >&2; exit 1; }
+printf 'Mac broker IP = %s    mTLS port = %s\n' "$ip" "$port"
 umask 077
 mkdir -p "$dir"
-if [[ ! -s "$dir/passwords" ]]; then
-  echo 'Create the local nt1test password; enter the same password on both machines.'
-  mosquitto_passwd -c "$dir/passwords" nt1test
+conf="$dir/mtls-broker.conf"
+certs=${NT1_BROKER_CERT_DIR:-"$dir/broker-certs"}
+for file in ca.crt broker.crt broker.key; do
+  [[ -f "$certs/$file" && -r "$certs/$file" ]] || { echo "Missing broker certificate file: $certs/$file" >&2; exit 1; }
+done
+if [[ -s "$dir/mtls-broker.pid" ]]; then
+  pid=$(cat "$dir/mtls-broker.pid")
+  if [[ "$pid" =~ ^[0-9]+$ ]] && [[ "$(ps -p "$pid" -o command= || true)" == *"mosquitto -c $conf -v"* ]]; then
+    if grep -Fxq "listener $port $ip" "$conf"; then echo 'Managed mTLS broker already running.'; exit 0; fi
+    echo 'Stop the previous managed broker before changing its listener.' >&2; exit 1
+  fi
 fi
-printf 'listener %s %s\nallow_anonymous false\npassword_file %s/passwords\n' "$port" "$ip" "$dir" > "$dir/broker.conf"
-binary="$(brew --prefix mosquitto)/sbin/mosquitto"
+acl="$(cd "$(dirname "$0")" && pwd)/broker.acl"
+cat > "$conf" <<EOF
+listener $port $ip
+cafile $certs/ca.crt
+certfile $certs/broker.crt
+keyfile $certs/broker.key
+tls_version tlsv1.2
+require_certificate true
+use_identity_as_username true
+allow_anonymous false
+acl_file $acl
+EOF
+binary=$(command -v mosquitto || true)
+if [[ -z "$binary" ]]; then binary="$(brew --prefix mosquitto)/sbin/mosquitto"; fi
 if [[ "${1:-}" == --background ]]; then
-  nohup "$binary" -c "$dir/broker.conf" -v >>"$dir/broker.log" 2>&1 </dev/null &
+  if nc -z -w 1 "$ip" "$port" 2>/dev/null; then
+    echo 'Port is already in use. For an existing mTLS broker, set MQTT_HOST explicitly.' >&2; exit 1
+  fi
+  nohup "$binary" -c "$conf" -v >>"$dir/broker.log" 2>&1 </dev/null &
   pid=$!
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    if nc -z -G 1 "$ip" "$port" 2>/dev/null; then
-      printf '%s\n' "$pid" >"$dir/broker.pid"
+    if nc -z -w 1 "$ip" "$port" 2>/dev/null; then
+      printf '%s\n' "$pid" >"$dir/mtls-broker.pid"
       echo "Broker ready. Log: $dir/broker.log"; exit 0
     fi
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
@@ -31,4 +54,4 @@ if [[ "${1:-}" == --background ]]; then
   done
   tail -8 "$dir/broker.log" >&2;exit 1
 fi
-exec "$binary" -c "$dir/broker.conf" -v
+exec "$binary" -c "$conf" -v

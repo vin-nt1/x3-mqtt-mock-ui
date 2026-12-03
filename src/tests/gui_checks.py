@@ -161,9 +161,11 @@ if __name__=='__main__':
         threading.Thread(target=bus.serve_forever,daemon=True).start()
         for n in ['mosquitto_pub','mosquitto_sub']:
             f=bin/n;f.write_text(CLIENT);f.chmod(0o755)
-        for f in ['ubuntu.sh','build.sh']:shutil.copy(gateway/f,edgefolder/f)
+        for f in ['ubuntu.sh','build.sh','mqtt_tls.sh']:shutil.copy(gateway/f,edgefolder/f)
         shutil.copy(gateway/'nt1',edgefolder/'nt1');os.utime(edgefolder/'nt1',None)
-        env=dict(os.environ,NT1_DEMO_RUNTIME=str(d/'runtime'),PATH=str(bin)+':'+os.environ['PATH'],FIXTURE_PORT=str(bus.server_address[1]),MQTT_HOST='127.0.0.1',MQTT_PASS='fixture')
+        # The mocked CLI checks argument wiring; real certificates are tested against Mosquitto.
+        for name in ('ca.crt','client.crt','client.key'): (d/name).touch()
+        env=dict(os.environ,NT1_DEMO_RUNTIME=str(d/'runtime'),PATH=str(bin)+':'+os.environ['PATH'],FIXTURE_PORT=str(bus.server_address[1]),MQTT_HOST='127.0.0.1',MQTT_CA=str(d/'ca.crt'),MQTT_CERT=str(d/'client.crt'),MQTT_KEY=str(d/'client.key'))
         edge=subprocess.Popen(['bash',edgefolder/'ubuntu.sh'],env=env,start_new_session=True,stdout=subprocess.DEVNULL)
         try:
             for _ in range(300):

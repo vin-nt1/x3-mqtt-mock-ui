@@ -1,4 +1,5 @@
 #include "mqtt.hpp"
+#include "mqtt_tls.hpp"
 #include <cerrno>
 #include <csignal>
 #include <cstring>
@@ -10,7 +11,6 @@
 #include <unistd.h>
 extern char **environ;
 namespace {
-std::string env(const char* k,const char* fallback=""){const char* v=getenv(k);return v&&*v?v:fallback;}
 int spawn(const std::string& tool,const std::vector<std::string>& options,int stdoutFd=-1){
     std::vector<char*> argv{const_cast<char*>(tool.c_str())};
     for(const auto& v:options)argv.push_back(const_cast<char*>(v.c_str()));
@@ -24,10 +24,7 @@ int spawn(const std::string& tool,const std::vector<std::string>& options,int st
 void stop(int pid){if(pid>0){kill(pid,SIGKILL);while(waitpid(pid,nullptr,0)<0&&errno==EINTR){}}}
 }
 BrokerClient::BrokerClient(std::function<void(const Message&)> observe):observer(std::move(observe)){
-    options={"-V","mqttv5","-h",env("MQTT_HOST","127.0.0.1"),"-p",env("MQTT_PORT","18883")};
-    if(!env("MQTT_PASS").empty())options.insert(options.end(),{"-u",env("MQTT_USER","nt1test"),"-P",env("MQTT_PASS")});
-    for(auto p:std::vector<std::pair<const char*,const char*>>{{"MQTT_CA","--cafile"},{"MQTT_CERT","--cert"},{"MQTT_KEY","--key"}})
-        if(!env(p.first).empty())options.insert(options.end(),{p.second,env(p.first)});
+    options = nt1::mqtt::client_options();
     int f[2];if(pipe(f)<0)throw std::runtime_error("Cannot make subscriber pipe");
     output=f[0];fcntl(output,F_SETFD,FD_CLOEXEC);fcntl(f[1],F_SETFD,FD_CLOEXEC);
     auto args=options;auto sync=bench+"sync/"+uuid();

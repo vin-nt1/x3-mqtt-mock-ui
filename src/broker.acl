@@ -1,0 +1,30 @@
+# Certificate CNs are user names. Bench site only.
+user nt1-server
+topic read nt1/lab-full/#
+topic read nt1-sim/lab-full/#
+topic write nt1/lab-full/+/door/arm
+topic write nt1/lab-full/+/door/cmd
+topic write nt1-sim/lab-full/+/input
+topic write nt1-sim/lab-full/+/sync/+
+
+# Earlier door prototypes use the lab site.
+topic read nt1/lab/sim-01/door/#
+topic write nt1/lab/sim-01/door/cmd
+topic write nt1/lab/sim-01/door/arm
+pattern read nt1/lab/%u/door/cmd
+pattern read nt1/lab/%u/door/arm
+pattern write nt1/lab/%u/door/ack
+pattern write nt1/lab/%u/door/event
+pattern write nt1/lab/%u/door/status
+
+pattern read nt1/lab-full/%u/door/arm
+pattern read nt1/lab-full/%u/door/cmd
+pattern read nt1-sim/lab-full/%u/input
+pattern write nt1/lab-full/%u/door/ack
+pattern write nt1/lab-full/%u/door/event
+pattern write nt1/lab-full/%u/door/status
+pattern write nt1/lab-full/%u/sys/status
+pattern write nt1/lab-full/%u/veh/status
+pattern write nt1-sim/lab-full/%u/ack
+pattern write nt1-sim/lab-full/%u/probe
+pattern write nt1-sim/lab-full/%u/can/+/+

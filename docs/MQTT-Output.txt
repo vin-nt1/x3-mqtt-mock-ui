@@ -1,0 +1,140 @@
+X3 MQTT 메시지 예시
+
+가상차량 sim-01과 샘플 CAN 기록으로 mTLS 시험을 진행했을 때의 메시지입니다.
+토픽은 메시지를 주고받는 주소이고, JSON은 그 주소로 전달된 본문입니다.
+아래 JSON은 수신한 본문 전체입니다. 실행할 때마다 메시지 ID와 시각은 달라질 수 있습니다.
+
+1. CAN 속도 프레임을 디코딩했을 때
+게이트웨이 → 진단 구독기
+토픽  nt1-sim/lab-full/sim-01/can/can0/replay
+
+{
+  "bus": "can0",
+  "frame": "101#0500000000000000",
+  "message": "Aurix_DriverInfo",
+  "signals": {
+    "Aurix_VehicleSpeed": {
+      "unit": "Km/h",
+      "value": 9.0
+    }
+  },
+  "status": "decoded",
+  "timestamp": "1.020000"
+}
+
+샘플 로그의 1.020000초에 받은 프레임입니다. signals 안의 Aurix_VehicleSpeed.value가 9.0이고 단위가 Km/h이므로 차량 속도는 9.0 km/h입니다.
+
+2. 속도와 방향지시등을 서버에 보낼 때
+게이트웨이 → 서버
+토픽  nt1/lab-full/sim-01/veh/status
+
+{
+  "bootId": "dd7f4e1b-9241-452a-90f8-b54686a80f87",
+  "lamps": {
+    "turnLeft": false,
+    "turnRight": true
+  },
+  "motion": {
+    "speedKph": 9.0
+  },
+  "msgId": "68bc9c27-d4e9-47cd-bd41-f39b2cd3e42c",
+  "schema": "nt1.veh.status/1",
+  "seq": 2,
+  "simulated": true,
+  "ts": 1796201023483,
+  "vehicleId": "sim-01"
+}
+
+motion.speedKph가 9.0이고 lamps.turnRight가 true입니다. 서버에서는 속도 9.0 km/h, 우측 방향지시등 켜짐, 좌측 꺼짐으로 읽습니다. simulated가 true인 것은 샘플 로그를 재생했기 때문입니다.
+
+3. GUI에서 잠금 해제를 눌렀을 때
+GUI/FMS → 게이트웨이
+토픽  nt1/lab-full/sim-01/door/arm
+
+{
+  "armed": true,
+  "doorId": 1,
+  "expiresAt": 1796201031787,
+  "initiator": "GUEST_PHONE",
+  "method": "APP",
+  "msgId": "3faae075-eddc-4942-a402-fa6a966ce782",
+  "orderRef": "demo-order-1",
+  "requestId": "32e6fc19-66b0-4339-a7dc-e1799aa5ea30",
+  "schema": "nt1.door.arm/1",
+  "ts": 1796201021787,
+  "validUntil": 1796201141787,
+  "vehicleId": "sim-01"
+}
+
+손님이 1번 문의 현장 버튼을 사용할 수 있도록 요청한 메시지입니다. 게이트웨이가 요청을 접수해도 문은 현장 버튼을 누를 때까지 닫혀 있습니다.
+
+4. 게이트웨이가 잠금 해제 요청을 접수했을 때
+게이트웨이 → GUI/FMS
+토픽  nt1/lab-full/sim-01/door/ack
+
+{
+  "bootId": "3e400425-a635-473d-98b5-579e2b0d73a8",
+  "command": "ARM",
+  "dcuCode": null,
+  "doorId": 1,
+  "msgId": "caff2fea-a128-40b4-badb-0fc83da4b312",
+  "reason": null,
+  "requestId": "32e6fc19-66b0-4339-a7dc-e1799aa5ea30",
+  "result": "ACCEPTED",
+  "schema": "nt1.door.ack/1",
+  "seq": 5,
+  "simulated": true,
+  "ts": 1796201021850,
+  "vehicleId": "sim-01"
+}
+
+앞 요청과 requestId가 같습니다. command가 ARM이고 result가 ACCEPTED이므로 게이트웨이가 이 잠금 해제 요청을 접수했습니다.
+
+5. 현장 버튼을 누르고 문이 완전히 열렸을 때
+게이트웨이 → GUI/FMS
+토픽  nt1/lab-full/sim-01/door/event
+
+{
+  "armedBy": "GUEST_PHONE",
+  "bootId": "3e400425-a635-473d-98b5-579e2b0d73a8",
+  "detail": {},
+  "doorId": 1,
+  "event": "OPENED",
+  "initiator": "DOOR_BUTTON",
+  "method": "BUTTON",
+  "msgId": "3a59d76f-1bdd-4b2f-aa85-2e1e1641fc2d",
+  "orderRef": "demo-order-1",
+  "requestId": null,
+  "schema": "nt1.door.event/1",
+  "seq": 11,
+  "simulated": true,
+  "state": "OPEN",
+  "ts": 1796201022413,
+  "vehicleId": "sim-01"
+}
+
+event가 OPENED이고 state가 OPEN입니다. initiator의 DOOR_BUTTON은 현장 버튼으로 문을 열었음을, armedBy의 GUEST_PHONE은 손님 앱에서 미리 권한을 받았음을 뜻합니다.
+
+6. 현장 버튼을 다시 눌러 문이 닫히고 잠겼을 때
+게이트웨이 → GUI/FMS
+토픽  nt1/lab-full/sim-01/door/event
+
+{
+  "bootId": "3e400425-a635-473d-98b5-579e2b0d73a8",
+  "detail": {},
+  "doorId": 1,
+  "event": "LOCKED",
+  "initiator": "DOOR_BUTTON",
+  "method": "BUTTON",
+  "msgId": "06cc5b84-085c-4baf-9105-89f4384b868c",
+  "orderRef": "demo-order-1",
+  "requestId": null,
+  "schema": "nt1.door.event/1",
+  "seq": 20,
+  "simulated": true,
+  "state": "CLOSED_LOCKED",
+  "ts": 1796201023133,
+  "vehicleId": "sim-01"
+}
+
+닫힘을 나타내는 CLOSED 이벤트에 이어 받은 메시지입니다. event가 LOCKED이고 state가 CLOSED_LOCKED이면 이 가상차량 시험의 닫힘·잠금 동작이 끝난 것입니다.

@@ -23,7 +23,9 @@ class Server(socketserver.ThreadingTCPServer):
 
 CLIENT='''#!/usr/bin/env python3
 import os,sys,socket,json
-a=sys.argv[1:]; s=socket.create_connection(('127.0.0.1',int(os.environ['FIXTURE_PORT'])))
+a=sys.argv[1:]
+assert all(flag in a for flag in ('--cafile','--cert','--key'))
+s=socket.create_connection(('127.0.0.1',int(os.environ['FIXTURE_PORT'])))
 topics=[a[i+1] for i,x in enumerate(a) if x=='-t']
 if sys.argv[0].endswith('_pub'):
  s.sendall((json.dumps(['pub',topics[0],a[a.index('-m')+1]])+'\\n').encode());s.makefile().readline()
