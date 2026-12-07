@@ -24,6 +24,8 @@ bash src/gui.sh local
 
 ## 아키텍처
 
+MQTT 모드에서 맥북 GUI는 브로커를 통해 오린 Edge와 통신합니다. Edge와 도어 제어기 사이는 USB 시리얼이며, 별도 모의 DCU에서 차량 옆 버튼과 센서 피드백을 재현할 수 있습니다. [USB 시리얼 시험 방법](docs/X3-Mac-WSL-Operations-Manual.md#usb-시리얼로-도어-시험하기)
+
 - **브라우저와 HTTP 서버** — `src/gui_main.cpp`의 C++17 서버가 루프백 주소에서 화면과 로컬 정적 자산을 제공합니다. `src/render.cpp`는 같은 Edge 스냅샷으로 운영·진단 화면을 구성하고, `src/web/scenario.js`는 `/scenario/state` 응답으로 두 화면의 표시값을 갱신합니다. 입력과 원격 조작은 각각 기존 `/scenario/edit`와 `/action`을 사용합니다. HTTP 포트는 자동 배정하며 `NT1_GUI_PORT`로 고정할 수 있습니다.
 - **GUI와 FMS** — `src/engine.cpp`의 작업 스레드가 조작과 상태 조회를 처리합니다. `src/fms.cpp`는 조작을 권한 요청, 도어 명령 또는 모의 입력으로 변환하고 같은 `requestId`의 응답을 확인합니다.
 - **로컬 모드** — 한 프로세스 안에서 FMS가 `src/door.cpp`의 Edge와 모의 도어 제어기(DCU)를 호출합니다. 개발자 한 명이 브로커 없이 전체 화면 동작을 재현할 수 있습니다.
