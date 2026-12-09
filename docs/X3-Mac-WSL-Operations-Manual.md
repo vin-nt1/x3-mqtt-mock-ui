@@ -2,7 +2,7 @@
 
 맥북의 운영 GUI와 Windows PC의 Ubuntu에서 실행하는 차량 게이트웨이(Edge)를 같은 MQTT 브로커에 연결하는 절차입니다. 업체가 운영하는 브로커를 쓰거나, 독립 시험망에서 맥북을 브로커로 사용할 수 있습니다. CAN 장비 없이 샘플 기록으로 검사할 수 있습니다. 현장 담당자는 먼저 1–5절의 도어 왕복을 확인하고, 이어서 6절의 CAN 수신 결과를 확인합니다.
 
-**적용 기준 · 2026-12-09 (게이트웨이 0.5)**　GUI와 게이트웨이 모두 상호 인증(mTLS) 변경이 포함된 커밋을 사용합니다. 배포 태그 `v0.3`은 암호 방식을 사용하므로 이 절차와 호환되지 않습니다. 실제 수신 예시는 [MQTT 메시지 예시](MQTT-Output.txt)에 있습니다. Orin–DCU 규격은 [모콘 USB–UART Rev C](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/NT1-MOCON-Door-USB-UART-Rev-C.xlsx), MQTT 규격은 [ICD 초안 rev 0.2](NT1-Edge-MQTT-ICD-Door-Control-and-Vehicle-Status-rev0.2-draft.pdf)입니다.
+**적용 기준 · 2026-12-10 (게이트웨이·GUI 0.6)**　GUI와 게이트웨이 모두 상호 인증(mTLS) 변경이 포함된 커밋을 사용합니다. 배포 태그 `v0.3`은 암호 방식을 사용하므로 이 절차와 호환되지 않습니다. 실제 수신 예시는 [MQTT 메시지 예시](MQTT-Output.txt)에 있습니다. Orin–DCU 규격은 [모콘 USB–UART Rev D](NT1-MOCON-Door-USB-UART-Rev-D.pdf), MQTT 규격은 [ICD 초안 rev 0.2](NT1-Edge-MQTT-ICD-Door-Control-and-Vehicle-Status-rev0.2-draft.pdf)입니다.
 
 모콘 도어 시연은 [팀원 시연과 현장 인수 순서](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/X3-Mac-WSL-Operations-Manual.md#팀원-시연과-현장-인수-순서)에서 시작합니다.
 
@@ -194,7 +194,7 @@ cd "$HOME/nt1/x3-mqtt-mock-ui"
 source src/mqtt_tls.sh && mosquitto_sub "${mqtt_args[@]}" -q 1 -R -v -t 'nt1/lab-full/sim-01/#'
 ```
 
-아래 표는 기본 모의 도어의 동작입니다. Rev C 시리얼에서는 [USB 시리얼 시험](#usb-시리얼로-도어-시험하기)의 입력과 상태를 따릅니다.
+아래 표는 기본 모의 도어의 동작입니다. Rev D 시리얼에서는 [USB 시리얼 시험](#usb-시리얼로-도어-시험하기)의 입력과 상태를 따릅니다.
 
 | 조작 | 화면과 MQTT에서 확인할 합격 기준 |
 |---|---|
@@ -213,6 +213,25 @@ source src/mqtt_tls.sh && mosquitto_sub "${mqtt_args[@]}" -q 1 -R -v -t 'nt1/lab
 GUI를 MQTT 모드로 시작하고 게이트웨이 `main`의 C++ Edge를 `bash src/ubuntu.sh --serial <TTY>`로 실행합니다. 모의 DCU가 만든 `/dev/pts/N`을 넣거나, 현장에서는 Orin에서 식별한 USB–UART 포트를 넣습니다. [게이트웨이 설치·명령·장비 연결 절차](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/X3-Mac-WSL-Operations-Manual.md#usb-시리얼로-도어-시험하기)
 
 손님 앱의 **잠금 해제**를 누르고 `CLOSED_UNLOCKED`와 버튼 허가를 확인합니다. 모의 DCU 창에서 `press`를 입력하거나 실물 도어 버튼을 누릅니다. `OPENED`와 실제 열림을 확인한 후 다시 한 번 눌러 `CLOSED`와 래치 체결을 확인합니다. 허가 전 거절, 통신 단절·복구, 상태별 합격 기준은 [시연 순서](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/X3-Mac-WSL-Operations-Manual.md#팀원-시연과-현장-인수-순서)에 있습니다. GUI의 시험용 버튼은 Edge에 직접 입력을 보냅니다.
+
+**Rev D 상태와 구동 시간 초과 시연 (가상 포트)**
+
+1. 게이트웨이 저장소에서 `bash src/build.sh` 후 `NT1_MOCK_TRAVEL_MS=3000 ./src/nt1 mock-serial-dcu`를 실행합니다. 3초는 화면에서 이동을 볼 수 있도록 정한 모의 구동 시간입니다. 실제 DCU의 제한 시간은 펌웨어가 결정합니다.
+2. 출력된 TTY로 Edge를 연결하고 GUI를 MQTT 모드로 엽니다. GUI에서 잠금을 해제한 뒤 모의 DCU 창에 `press`를 입력합니다. **신호 진단 → 적재함 피드백 → 최근 상태 알림 (0x06D5)**에서 `0x01 열리는 중 → 0x03 열림`을 확인합니다. 다시 누르면 `0x02 닫히는 중 → 0x00 닫힘`이며, 별도로 읽은 래치가 1일 때 고정으로 표시됩니다.
+3. 정상 닫힘 상태에서 모의 DCU 창에 `timeout-next`를 입력하고 GUI에서 **관리자 원격 열기**를 실행합니다. 다음 개폐 동작에서 모의 DCU는 `06 D2 13 R` 뒤에 `06 D5 0F 00 13`을 보냅니다. 운영 화면에는 **도어 고장**, 진단에는 **0x0F · 오류**, 두 화면에는 **0x13 · 구동 시간 초과**가 표시됩니다. 원인은 끝 위치 미도달 또는 액추에이터 미회전이며, 두 경우가 같은 코드입니다.
+4. MQTT 구독기에서 `nt1/lab-full/sim-01/door/event`의 `MOTION_STOPPED`, `detail.reason="DRIVE_TIMEOUT"`을 확인합니다. 같은 차량의 `door/status`에서 `doors[0].state="FAULT"`, `faultCode=19`, `serialFeedback.notification={"state":15,"reason":19}`, `doorSecure=false`를 확인합니다. JSON 숫자는 10진수입니다.
+5. 모의 DCU에 `clear`를 입력해 원인을 제거합니다. 다시 구동하지 않은 상태에서 `recover-closed`를 입력하면 현장 복구 후 닫힘·래치 체결을 재현합니다. GUI의 닫힘·잠금과 MQTT의 `faultCode=0`, `doorSecure=true`를 확인합니다. 두 입력은 모의 DCU 콘솔에서만 사용합니다.
+
+`06 D5`는 상태가 바뀔 때 한 번 오며 Orin이 ACK를 보내지 않습니다. 진단에 보이는 값은 마지막으로 수신한 알림입니다. 시작·재연결 시에는 정적 위치와 래치를 별도 조회합니다. 단절 중 놓친 오류 사유는 Rev D 정적 조회로 복원할 수 없습니다. 이미 받은 고장은 같은 Edge 프로세스에서 닫힘·래치 체결을 확인할 때까지 유지합니다.
+
+**로컬 통합 시험.** Ubuntu 22.04/WSL의 일반 사용자로 GUI 저장소 루트에서 실행합니다. 인접한 `../x3-mqtt-gateway`에 게이트웨이 0.6 소스가 있어야 합니다. 다른 위치라면 마지막 인자를 바꿉니다.
+
+```bash
+sudo apt install g++ python3 openssl mosquitto mosquitto-clients
+python3 src/tests/revd_mqtt.py ../x3-mqtt-gateway
+```
+
+시험은 루프백 임시 포트, 일회용 인증서와 브로커, 가상 시리얼, 실제 MQTT 모드의 GUI를 사용합니다. 출력되는 `PASS MQTT + GUI`에서 OPENING, OPEN, CLOSING, CLOSED_LOCKED, STOPPED, FAULT와 마지막 복구를 확인합니다. 고장 행의 `D5 15 | faultCode 19`는 원문의 `0F / 13`입니다.
 
 ## 6. CAN 기록을 MQTT로 재생하고 결과 확인
 
@@ -318,8 +337,8 @@ ICD는 차량과 서버가 맞춰야 할 인터페이스 초안입니다. 시연
 |---|---|---|
 | §4–6, §10.3–10.4 (3–12, 19쪽) · 권한, 토픽, 요청 식별 | 손님 arm → 현장 버튼, 관리자 원격 조작, `requestId` 대응, 10분 중복 처리, 이벤트 주체, 모의 출발 전 2초 내 새 상태 확인을 구현했습니다. 문 하나·고정 주문의 벤치이며 실서버 주문/세션 검증 및 멀티도어는 별도입니다. | 기본 흐름 유지. 시험 문서에 고정 ID와 시나리오 범위 명시. |
 | §6.3, §10.3 (10–11, 19쪽) · **도어 고정** | ICD는 닫힘·래치·잠금·무고장을 모두 요구합니다. 벤치의 `doorFeedbackSecure()`는 정상 링크·닫힘·무고장·무장애물에서 **래치 또는 잠금** 하나만 참이어도 고정으로 판단합니다. 콘솔의 모의 출발 판정에도 쓰입니다. | 실차 적용 전 구현을 ICD에 맞추고 두 센서의 독립성을 검증. 센서 사양 때문에 다른 판정이 필요하면 차량/DCU·서버 담당자 승인 후 ICD 개정. |
-| §5.1–5.4, §10.1, 부록 D · 명령 및 ACK | Rev C의 명령 접수·거절과 끝 위치·정지 이벤트를 구별합니다. ARM 허가는 래치 실측 풀림까지 확인합니다. | MQTT ICD 부록 D에 USB–UART Rev C를 참조하고 독립 잠금 센서와 출발 조건을 실물로 검증합니다. |
-| §6.3–6.4, §10.2 (10–12, 18쪽) · 상태·이벤트·안전조건 | Edge는 변경 시와 고정 10초마다 도어 상태를 발행하고, GUI가 별도로 약 1초마다 조회합니다. ICD의 이동/미고정 시 1초 자발 발행과 차이가 있습니다. `openSinceMs`·`dcuAgeMs`는 생략합니다. Rev C에서는 열림·닫힘 끝 위치를 수신하며 이동 중 연속 위치는 제공하지 않습니다. 벤치에는 `STOPPED`·`MOTION_STOPPED`와 추가 거절 사유가 있으며, 개방에는 P **및** EPB, 스로틀 0, 종가속도 ±0.2 m/s² 등을 적용합니다. ICD에는 ‘P 또는 hold’가 TBC입니다. | 시연의 1초 조회와 Edge 송신 주기를 별도로 검증. 중간정지·거절 코드·개방 조건을 운영에 쓸지 합의해 ICD 상태/사유 표 갱신. |
+| §5.1–5.4, §10.1, 부록 D · 명령 및 ACK | Rev D의 명령 접수·거절과 끝 위치·정지 이벤트를 구별합니다. ARM 허가는 래치 실측 풀림까지 확인합니다. | MQTT ICD 부록 D에 USB–UART Rev D를 참조하고 독립 잠금 센서와 출발 조건을 실물로 검증합니다. |
+| §6.3–6.4, §10.2 (10–12, 18쪽) · 상태·이벤트·안전조건 | Edge는 변경 시와 고정 10초마다 도어 상태를 발행하고, GUI가 별도로 약 1초마다 조회합니다. ICD의 이동/미고정 시 1초 자발 발행과 차이가 있습니다. `openSinceMs`·`dcuAgeMs`는 생략합니다. Rev D는 상태 전환 시 06 D5로 열림·닫힘·이동·중간 정지·고장을 알립니다. 연속 위치값은 제공하지 않습니다. 벤치에는 `STOPPED`·`MOTION_STOPPED`와 추가 거절 사유가 있으며, 개방에는 P **및** EPB, 스로틀 0, 종가속도 ±0.2 m/s² 등을 적용합니다. ICD에는 ‘P 또는 hold’가 TBC입니다. | 시연의 1초 조회와 Edge 송신 주기를 별도로 검증. 중간정지·거절 코드·개방 조건을 운영에 쓸지 합의해 ICD 상태/사유 표 갱신. |
 | §7.1–7.3, 부록 D.3 (12–14, 31–32쪽) · 차량 상태와 TPMS | `veh/status`의 스키마·속도 단위·방향지시등 Boolean·QoS 0·retain을 따릅니다. 샘플은 속도/좌우 등 3개 데이터 필드만 채웁니다. 파일 재생에는 `simulated=true`, 실시간에는 `canAgeMs`가 붙습니다. 기어·배터리·DTC 등은 생략하며 `tpms/status` 송신은 없습니다. GUI 진단은 `door/status.simScenario`를 봅니다. | 부분 메시지를 서버가 받을지, 필드 생략·유효기간 초과·재생 표시를 어떻게 해석할지 ICD에 명시. 운영 필수 신호와 TPMS는 구현 및 실측. |
 | §4.3, §8.1–8.2 (4–5, 15–16쪽) · 순서·상태·복구 | 모의 도어 Edge와 CAN 상태 송신기가 각자 `bootId/seq`를 만듭니다. `sys/status`는 5초 ONLINE과 축약된 OFFLINE 유언을 제공하지만 장비 상태 상세와 유언의 전체 공통 필드가 없습니다. 도어 이력은 메모리에 보관하며 재시작 복구와 오프라인 이벤트 디스크 재전송이 없습니다. | 운영 시 장치 단위 순번과 재접속·이력 보존을 구현. 송신기를 분리 운영할 계획이면 서버의 순번 해석을 ICD에서 합의. |
 | §10.5, 부록 A (19–22쪽) · 인증과 권한 | 기본 8883 mTLS, 클라이언트 인증서 필수, CN 기반 시험 토픽 ACL을 사용합니다. 가상차량 인증서로 자기 차량 상태를 보내며 GUI는 nt1-server 인증서를 사용합니다. | 운영 CA, 폐기 목록, 만료 감시·자동 갱신 및 운영 ACL 배포는 별도 준비합니다. |
@@ -329,21 +348,21 @@ ICD는 차량과 서버가 맞춰야 할 인터페이스 초안입니다. 시연
 
 ## 9. 오린 키트 탑재 범위와 언어
 
-**오린의 실차 범위에는 섀시 CAN 수신과 적재함 도어 제어기(DCU)와의 양방향 통신이 모두 포함됩니다.** 현재 섀시 CAN 해석과 MQTT 상태 발행은 C++17로 구현했습니다. 도어 Edge와 USB 시리얼 송수신은 C++17입니다. 도어 통신은 모콘 전달용 Rev C를 적용했으며, 실물 펌웨어와 차량 연동은 인수 시험 대상입니다. 차량용 CAN 프로그램은 Python 없이 실행되며 아래 시스템 도구·라이브러리·설정·데이터를 사용합니다.
+**오린의 실차 범위에는 섀시 CAN 수신과 적재함 도어 제어기(DCU)와의 양방향 통신이 모두 포함됩니다.** 현재 섀시 CAN 해석과 MQTT 상태 발행은 C++17로 구현했습니다. 도어 Edge와 USB 시리얼 송수신은 C++17입니다. 도어 통신은 모콘 전달용 Rev D를 적용했으며, 실물 펌웨어와 차량 연동은 인수 시험 대상입니다. 차량용 CAN 프로그램은 Python 없이 실행되며 아래 시스템 도구·라이브러리·설정·데이터를 사용합니다.
 
 | 항목 | 언어 또는 형태 | 배치 위치와 역할 |
 |---|---|---|
 | `nt1-can-publish`, `nt1-can-decode`, `nt1-x3-veh-status` | 자체 C++17 실행 파일 | 오린 후보. 세 파일을 같은 디렉터리에 배치. 각각 프로세스 연결·전송 관리, DBC 해석, X3 상태 조합을 담당 |
 | `nt1-chassis-state` | 자체 C++17 실행 파일 | 속도·기어·EPB를 별도로 관찰할 때만 사용. 해당 차량 프로파일과 이 대상을 별도 빌드 |
 | `nt1 edge`, `ubuntu.sh` | 모의 Edge는 C++17, 기동·MQTT 중계는 Bash | 가상차량 시험용. 현재 `MockDcu`는 타이머로 열림·닫힘·잠금 피드백을 생성 |
-| 오린↔DCU USB 시리얼 | Edge·모의 DCU의 시리얼 송수신은 C++17 | 가상 포트와 USB TTY를 지원합니다. Rev C로 명령·접수·완료 이벤트와 센서 조회를 교환합니다. 실차 검증은 별도입니다. |
+| 오린↔DCU USB 시리얼 | Edge·모의 DCU의 시리얼 송수신은 C++17 | 가상 포트와 USB TTY를 지원합니다. Rev D로 명령·접수·완료 이벤트와 센서 조회를 교환합니다. 실차 검증은 별도입니다. |
 | `libdbcppp`, JsonCpp, Mosquitto 클라이언트, `candump` | 네이티브 공유 라이브러리·포함 소스·외부 실행 도구 | DBC 디코더에 `libdbcppp` 동적 로딩 필요. CAN 송신기는 `mosquitto_pub`, 실시간 입력은 `candump`, 도어 벤치는 `mosquitto_sub`도 사용 |
 | DBC, 현장 ID, 인증서·키·환경설정 | 데이터·장비 설정 | 차량/채널/펌웨어에 맞는 값과 장비별 인증 정보 사용. 차량별 개인키는 해당 장비에 보관 |
 | GUI·브로커·웹 자산, Python 테스트·기준값 비교 | 맥북 서비스, 브라우저 자산, 개발용 검증 코드 | 각각 맥북/개발 PC에서 사용. 오린 CAN 송신 경로에는 포함할 필요 없음 |
 
 ### 실차 도어의 명령과 피드백
 
-도어의 Rev C USB–UART 프레임은 13바이트 고정이며 명령 접수와 끝 위치 도달은 별도 메시지입니다. 게이트웨이가 래치 풀림을 확인하면 GUI에 버튼 허가가 표시됩니다. 실물 시험에서는 DCU가 보낸 끝 위치·래치와 실제 문을 대조합니다. [모콘 Rev C 원본 엑셀](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/NT1-MOCON-Door-USB-UART-Rev-C.xlsx) · [현장 인수 절차](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/X3-Mac-WSL-Operations-Manual.md#팀원-시연과-현장-인수-순서)
+도어의 Rev D USB–UART 프레임은 13바이트 고정이며 명령 접수와 끝 위치 도달은 별도 메시지입니다. 게이트웨이가 래치 풀림을 확인하면 GUI에 버튼 허가가 표시됩니다. 실물 시험에서는 DCU가 보낸 끝 위치·래치와 실제 문을 대조합니다. [모콘 Rev D 원본 PDF](NT1-MOCON-Door-USB-UART-Rev-D.pdf) · [현장 인수 절차](https://github.com/vin-nt1/x3-mqtt-gateway/blob/main/docs/X3-Mac-WSL-Operations-Manual.md#팀원-시연과-현장-인수-순서)
 
 ### 오린 인수 확인
 

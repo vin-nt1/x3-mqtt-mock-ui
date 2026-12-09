@@ -87,7 +87,30 @@ std::string scenarioFeedback(const J& s,const J& d,bool live){
     h<<"</p></section>";
     return h.str();
 }
-std::string sensor(const J& value,bool known,const char* on,const char* off){
+std::string serialFaultLabel(const J& code){
+     if(!code.isInt())return "미확인";
+     switch(code.asInt()){
+     case 0: return "수신된 고장 없음";
+     case 0x11: return reasonName("OVERCURRENT");
+     case 0x12: return reasonName("POSITION_DEVIATION");
+     case 0x13: return reasonName("DRIVE_TIMEOUT");
+     case 0x1F: return reasonName("OTHER_STOP");
+     default: return "미정의 코드 ("+code.asString()+")";
+     }
+ }
+ std::string notificationLabel(const J& state){
+     if(!state.isInt())return "수신 대기";
+     switch(state.asInt()){
+     case 0x00: return "0x00 · 닫힘";
+     case 0x01: return "0x01 · 열리는 중";
+     case 0x02: return "0x02 · 닫히는 중";
+     case 0x03: return "0x03 · 열림";
+     case 0x05: return "0x05 · 중간 정지";
+     case 0x0F: return "0x0F · 오류";
+     default: return "미정의 상태";
+     }
+ }
+ std::string sensor(const J& value,bool known,const char* on,const char* off){
     if(!known || !value.isBool())return "미확인";
     return value.asBool()?on:off;
 }
@@ -187,7 +210,8 @@ std::string liveView(const Console& c,const std::string& banner){
     std::string lead;
     if(!live)lead="차량의 최신 응답을 기다리고 있습니다.";
     else if(!known)lead="도어 제어기 연결을 확인하세요.";
-    else if(state=="FAULT")lead="도어 고장을 확인하세요.";
+    else if(state=="FAULT" && d["serialFeedback"].isObject())lead=serialFaultLabel(d["faultCode"]);
+     else if(state=="FAULT")lead="도어 고장을 확인하세요.";
     else if(state=="STOPPED")lead="도어 동작이 중단됐습니다. 조건을 복구한 뒤 닫기 요청을 하세요.";
     else if(state=="CLOSED_UNLOCKED")lead="문은 닫혀 있고 락 피드백은 OFF입니다.";
     else if(state=="OPEN")lead="물품 수령 후 버튼이나 앱으로 문을 닫으세요.";
@@ -202,7 +226,7 @@ std::string liveView(const Console& c,const std::string& banner){
         "<figcaption>N3 · 측면 도어 동작 예시</figcaption></figure></div>"
         "<dl class='readings' data-update='sensors'>"+datum("문 위치",position)+datum("래치",sensor(d["latched"],known,"체결","해제"))+
         datum("락",sensor(d["locked"],known,"잠김","풀림"))+"</dl>"
-        "<div data-update='door-note'><p class='note'>"+lead+"</p><p class='source'>"+escapeHtml(lastOperator(d,state))+"</p></div></section>";
+        "<div data-update='door-note'><p class='note'>"+escapeHtml(lead)+"</p><p class='source'>"+escapeHtml(lastOperator(d,state))+"</p></div></section>";
 
     const bool closing=state=="OPEN" || state=="STOPPED" || state=="CLOSING";
     const bool canRequest=known && canRequestDoor(d,closing);
@@ -250,7 +274,13 @@ std::string diagnosticsView(const Console& c){
      <<"<span class='code'>"<<escapeHtml(state)<<"</span><dl class='diag-meta'>"
      <<datum("도어 제어기",!c.current()?"미확인":c.state()["doors"][0]["dcuLink"]=="OK"?"연결":"응답 없음")
      <<datum("마지막 상태 보고",c.state()["ts"].isInt64()?formatTime(c.state()["ts"].asInt64()):"—");
-    const auto age=c.statusAgeMs();
+    const auto& door=c.state()["doors"][0];
+     if(door["serialFeedback"].isObject()){
+         const bool connected=c.current() && door["dcuLink"]=="OK";
+         h<<datum("최근 상태 알림 (0x06D5)",connected?notificationLabel(door["serialFeedback"]["notification"]["state"]):"미확인")
+          <<datum("DCU 오류",connected?serialFaultLabel(door["faultCode"]):"미확인");
+     }
+     const auto age=c.statusAgeMs();
     h<<datum("FMS 수신 후 경과",age<0?"—":std::to_string(age/1000)+"초")
      <<"</dl></section><section class='diag-events'><div class='cardhead'><h2>수신·조작 이력</h2>"
      <<"<a href='/history' target='_blank' rel='noopener'>전체 보기 ↗</a></div><ol data-update='diag-log'>"<<logRows(c,5)<<"</ol></section>";

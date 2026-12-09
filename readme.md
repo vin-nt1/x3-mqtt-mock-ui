@@ -1,6 +1,6 @@
 # X3 MQTT Mock UI
 
-최근 배포 **0.3** · 현재 작업본에 mTLS 기본 연결 적용 · [버전 기록](sw_version.md)
+GUI **0.6** · mTLS 기본 연결 · [도어 USB–UART Rev D](docs/NT1-MOCON-Door-USB-UART-Rev-D.pdf) · [버전 기록](sw_version.md)
 
 맥북 GUI와 Windows의 Ubuntu 가상차량을 업체 브로커 또는 맥북 시험 브로커에 연결하는 절차와 합격 기준은 [두 장비 운영 매뉴얼](docs/X3-Mac-WSL-Operations-Manual.md)에 있습니다.
 

@@ -138,3 +138,11 @@ event가 OPENED이고 state가 OPEN입니다. initiator의 DOOR_BUTTON은 현장
 }
 
 닫힘을 나타내는 CLOSED 이벤트에 이어 받은 메시지입니다. event가 LOCKED이고 state가 CLOSED_LOCKED이면 이 가상차량 시험의 닫힘·잠금 동작이 끝난 것입니다.
+
+Rev D / 구동 시간 초과 시험 (로컬 모의 DCU, MQTT 페이로드에서 관련 필드만 발췌)
+시리얼 결과 06 D2 13 R 뒤에 상태 알림 06 D5 0F 00 13이 도착한다.
+nt1/lab-full/sim-01/door/event
+{"event":"MOTION_STOPPED","state":"FAULT","detail":{"reason":"DRIVE_TIMEOUT"}}
+nt1/lab-full/sim-01/door/status
+{"doors":[{"doorId":1,"state":"FAULT","faultCode":19,"doorSecure":false,"armed":false,"serialFeedback":{"notification":{"state":15,"reason":19}}}]}
+15와 19는 각각 0x0F와 0x13의 10진수 표기다. 마지막 알림은 연결이 끊기면 비워지고, 시작 시에는 정적 위치와 래치를 먼저 읽는다.
